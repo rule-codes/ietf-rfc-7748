@@ -1,0 +1,73 @@
+extension IETF.RFC.`7748` {
+
+    public enum X25519 {}
+}
+
+extension IETF.RFC.`7748`.X25519 {
+
+    public static let length = 32
+
+    public static let base: [UInt8] = [9] + [UInt8](repeating: 0, count: 31)
+
+    public static func multiply(_ scalar: [UInt8], _ u: [UInt8]) -> [UInt8] {
+        precondition(scalar.count == length && u.count == length)
+        return ladder(clamp(scalar), Field(u)).bytes
+    }
+
+    public static func publicKey(for privateKey: [UInt8]) -> [UInt8] {
+        multiply(privateKey, base)
+    }
+
+    public static func sharedSecret(privateKey: [UInt8], publicKey: [UInt8]) -> [UInt8]? {
+        let secret = multiply(privateKey, publicKey)
+        var any: UInt8 = 0
+        for byte in secret {
+            any |= byte
+        }
+        return any == 0 ? nil : secret
+    }
+}
+
+extension IETF.RFC.`7748`.X25519 {
+
+    static func clamp(_ scalar: [UInt8]) -> [UInt8] {
+        var clamped = scalar
+        clamped[0] &= 248
+        clamped[31] &= 127
+        clamped[31] |= 64
+        return clamped
+    }
+
+    static func ladder(_ k: [UInt8], _ u: Field) -> Field {
+        let x1 = u
+        var x2 = Field.one
+        var z2 = Field.zero
+        var x3 = u
+        var z3 = Field.one
+        var swap: UInt64 = 0
+        for t in stride(from: 254, through: 0, by: -1) {
+            let bit = UInt64((k[t >> 3] >> UInt8(t & 7)) & 1)
+            swap ^= bit
+            Field.swap(&x2, &x3, if: swap)
+            Field.swap(&z2, &z3, if: swap)
+            swap = bit
+
+            let a = x2 + z2
+            let aa = a.squared
+            let b = x2 - z2
+            let bb = b.squared
+            let e = aa - bb
+            let c = x3 + z3
+            let d = x3 - z3
+            let da = d * a
+            let cb = c * b
+            x3 = (da + cb).squared
+            z3 = x1 * (da - cb).squared
+            x2 = aa * bb
+            z2 = e * (aa + e.times121665)
+        }
+        Field.swap(&x2, &x3, if: swap)
+        Field.swap(&z2, &z3, if: swap)
+        return x2 * z2.inverse
+    }
+}
