@@ -1,14 +1,14 @@
-extension IETF.RFC.`7748`.X25519 {
+extension IETF.RFC.`7748`.Curve25519 {
 
-    struct Field: Sendable {
+    @frozen public struct Field: Sendable {
 
-        var l0: UInt64
-        var l1: UInt64
-        var l2: UInt64
-        var l3: UInt64
-        var l4: UInt64
+        @usableFromInline var l0: UInt64
+        @usableFromInline var l1: UInt64
+        @usableFromInline var l2: UInt64
+        @usableFromInline var l3: UInt64
+        @usableFromInline var l4: UInt64
 
-        init(_ l0: UInt64, _ l1: UInt64, _ l2: UInt64, _ l3: UInt64, _ l4: UInt64) {
+        @inlinable init(_ l0: UInt64, _ l1: UInt64, _ l2: UInt64, _ l3: UInt64, _ l4: UInt64) {
             self.l0 = l0
             self.l1 = l1
             self.l2 = l2
@@ -18,26 +18,30 @@ extension IETF.RFC.`7748`.X25519 {
     }
 }
 
-extension IETF.RFC.`7748`.X25519.Field {
+extension IETF.RFC.`7748`.Curve25519.Field {
 
-    static let mask: UInt64 = (1 << 51) - 1
+    @inlinable static var mask: UInt64 { (1 << 51) - 1 }
 
-    static let zero = Self(0, 0, 0, 0, 0)
+    public static let zero = Self(0, 0, 0, 0, 0)
 
-    static let one = Self(1, 0, 0, 0, 0)
+    public static let one = Self(1, 0, 0, 0, 0)
 
-    init(_ bytes: [UInt8]) {
-        func word(_ offset: Int) -> UInt64 {
-            var value: UInt64 = 0
-            for index in 0..<8 {
-                value |= UInt64(bytes[offset + index]) << UInt64(8 * index)
+    public init(_ value: UInt32) {
+        self.init(UInt64(value), 0, 0, 0, 0)
+    }
+
+    public init(littleEndian bytes: InlineArray<32, UInt8>) {
+        func word(_ index: Int) -> UInt64 {
+            var word: UInt64 = 0
+            for offset in stride(from: 8 * index + 7, through: 8 * index, by: -1) {
+                word = word << 8 | UInt64(bytes[offset])
             }
-            return value
+            return word
         }
         let w0 = word(0)
-        let w1 = word(8)
-        let w2 = word(16)
-        let w3 = word(24)
+        let w1 = word(1)
+        let w2 = word(2)
+        let w3 = word(3)
         self.init(
             w0 & Self.mask,
             (w0 >> 51 | w1 << 13) & Self.mask,
@@ -47,7 +51,7 @@ extension IETF.RFC.`7748`.X25519.Field {
         )
     }
 
-    var bytes: [UInt8] {
+    public var bytes: InlineArray<32, UInt8> {
         var h = carried
         var q = (h.l0 &+ 19) >> 51
         q = (h.l1 &+ q) >> 51
@@ -64,23 +68,22 @@ extension IETF.RFC.`7748`.X25519.Field {
         h.l4 &+= h.l3 >> 51
         h.l3 &= Self.mask
         h.l4 &= Self.mask
-        let words = [
+        let words: InlineArray<4, UInt64> = [
             h.l0 | h.l1 << 51,
             h.l1 >> 13 | h.l2 << 38,
             h.l2 >> 26 | h.l3 << 25,
             h.l3 >> 39 | h.l4 << 12,
         ]
-        var result: [UInt8] = []
-        result.reserveCapacity(32)
-        for word in words {
-            for index in 0..<8 {
-                result.append(UInt8(truncatingIfNeeded: word >> UInt64(8 * index)))
-            }
+        var bytes = InlineArray<32, UInt8>(repeating: 0)
+        for index in 0..<32 {
+            bytes[index] = UInt8(truncatingIfNeeded: words[index >> 3] >> UInt64(8 * (index & 7)))
         }
-        return result
+        return bytes
     }
 
-    var carried: Self {
+    public var isNegative: Bool { bytes[0] & 1 == 1 }
+
+    @inlinable var carried: Self {
         var h = self
         h.l1 &+= h.l0 >> 51
         h.l0 &= Self.mask
@@ -97,7 +100,7 @@ extension IETF.RFC.`7748`.X25519.Field {
         return h
     }
 
-    static func swap(_ a: inout Self, _ b: inout Self, if condition: UInt64) {
+    @inlinable public static func swap(_ a: inout Self, _ b: inout Self, if condition: UInt64) {
         let mask = 0 &- condition
         var t = mask & (a.l0 ^ b.l0)
         a.l0 ^= t
@@ -116,11 +119,11 @@ extension IETF.RFC.`7748`.X25519.Field {
         b.l4 ^= t
     }
 
-    static func + (a: Self, b: Self) -> Self {
+    @inlinable public static func + (a: Self, b: Self) -> Self {
         Self(a.l0 &+ b.l0, a.l1 &+ b.l1, a.l2 &+ b.l2, a.l3 &+ b.l3, a.l4 &+ b.l4).carried
     }
 
-    static func - (a: Self, b: Self) -> Self {
+    @inlinable public static func - (a: Self, b: Self) -> Self {
         let low: UInt64 = 0x1F_FFFF_FFFF_FFB4
         let high: UInt64 = 0x1F_FFFF_FFFF_FFFC
         return Self(
@@ -132,7 +135,11 @@ extension IETF.RFC.`7748`.X25519.Field {
         ).carried
     }
 
-    static func * (a: Self, b: Self) -> Self {
+    @inlinable public static prefix func - (value: Self) -> Self {
+        zero - value
+    }
+
+    @inlinable public static func * (a: Self, b: Self) -> Self {
         let a0 = UInt128(a.l0)
         let a1 = UInt128(a.l1)
         let a2 = UInt128(a.l2)
@@ -155,7 +162,11 @@ extension IETF.RFC.`7748`.X25519.Field {
         return reduce(r0, r1, r2, r3, r4)
     }
 
-    static func reduce(_ r0: UInt128, _ r1: UInt128, _ r2: UInt128, _ r3: UInt128, _ r4: UInt128) -> Self {
+    @inlinable public static func *= (lhs: inout Self, rhs: Self) {
+        lhs = lhs * rhs
+    }
+
+    @inlinable static func reduce(_ r0: UInt128, _ r1: UInt128, _ r2: UInt128, _ r3: UInt128, _ r4: UInt128) -> Self {
         let mask = UInt128(Self.mask)
         var c = r0 >> 51
         let r1 = r1 &+ c
@@ -176,13 +187,8 @@ extension IETF.RFC.`7748`.X25519.Field {
         ).carried
     }
 
-    var squared: Self {
+    @inlinable public var squared: Self {
         self * self
-    }
-
-    var times121665: Self {
-        let k: UInt128 = 121_665
-        return Self.reduce(UInt128(l0) &* k, UInt128(l1) &* k, UInt128(l2) &* k, UInt128(l3) &* k, UInt128(l4) &* k)
     }
 
     func squared(_ times: Int) -> Self {
@@ -193,7 +199,7 @@ extension IETF.RFC.`7748`.X25519.Field {
         return result
     }
 
-    var inverse: Self {
+    private var chain: (eleventh: Self, ones: Self) {
         let z2 = squared
         let z9 = z2.squared(2) * self
         let z11 = z9 * z2
@@ -205,6 +211,35 @@ extension IETF.RFC.`7748`.X25519.Field {
         let z2_100_0 = z2_50_0.squared(50) * z2_50_0
         let z2_200_0 = z2_100_0.squared(100) * z2_100_0
         let z2_250_0 = z2_200_0.squared(50) * z2_50_0
-        return z2_250_0.squared(5) * z11
+        return (z11, z2_250_0)
+    }
+
+    public var inverse: Self {
+        let (eleventh, ones) = chain
+        return ones.squared(5) * eleventh
+    }
+
+    public var root: Self {
+        chain.ones.squared(2) * self
+    }
+}
+
+extension IETF.RFC.`7748`.Curve25519.Field: Hashable {
+
+    public static func == (lhs: Self, rhs: Self) -> Bool {
+        let left = lhs.bytes
+        let right = rhs.bytes
+        var difference: UInt8 = 0
+        for index in 0..<32 {
+            difference |= left[index] ^ right[index]
+        }
+        return difference == 0
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        let bytes = bytes
+        for index in 0..<32 {
+            hasher.combine(bytes[index])
+        }
     }
 }

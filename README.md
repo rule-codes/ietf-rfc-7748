@@ -28,4 +28,6 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 ### IETF_RFC_7748
 
 - `IETF.RFC.7748` (enum)
+- `IETF.RFC.7748.Curve25519` (enum)
+- `IETF.RFC.7748.Curve25519.Field` (struct)
 - `IETF.RFC.7748.X25519` (enum)
