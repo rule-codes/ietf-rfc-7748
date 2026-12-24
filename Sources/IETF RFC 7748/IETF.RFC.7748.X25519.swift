@@ -1,3 +1,5 @@
+internal import CPU
+
 extension IETF.RFC.`7748` {
 
     public enum X25519 {}
@@ -11,6 +13,7 @@ extension IETF.RFC.`7748`.X25519 {
 
     public static func multiply(_ scalar: [UInt8], _ u: [UInt8]) -> [UInt8] {
         precondition(scalar.count == length && u.count == length)
+        CPU.Secret.mark(scalar.span.bytes)
         var encoded = InlineArray<32, UInt8>(repeating: 0)
         for index in 0..<32 {
             encoded[index] = u[index]
@@ -25,16 +28,20 @@ extension IETF.RFC.`7748`.X25519 {
     }
 
     public static func publicKey(for privateKey: [UInt8]) -> [UInt8] {
-        multiply(privateKey, base)
+        CPU.Secret.mark(privateKey.span.bytes)
+        let publicKey = multiply(privateKey, base)
+        CPU.Secret.release(publicKey.span.bytes)
+        return publicKey
     }
 
     public static func sharedSecret(privateKey: [UInt8], publicKey: [UInt8]) -> [UInt8]? {
+        CPU.Secret.mark(privateKey.span.bytes)
         let secret = multiply(privateKey, publicKey)
         var any: UInt8 = 0
         for byte in secret {
             any |= byte
         }
-        return any == 0 ? nil : secret
+        return CPU.Secret.release(any) == 0 ? nil : secret
     }
 }
 
