@@ -1,6 +1,6 @@
 extension IETF.RFC.`7748`.Curve25519 {
 
-    @frozen public struct Field: Sendable {
+    @frozen public struct Field {
 
         @usableFromInline var l0: UInt64
         @usableFromInline var l1: UInt64
