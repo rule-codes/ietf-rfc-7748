@@ -12,6 +12,13 @@ import Testing
     }
 
     @Test
+    func `multiplying in place gives the product`() {
+        var element = Field(3)
+        element *= Field(5)
+        #expect(element == Field(15))
+    }
+
+    @Test
     func `the root gives a square root of minus one`() {
         let two = Field(2)
         let i = two.root.squared * two
