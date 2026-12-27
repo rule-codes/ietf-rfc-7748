@@ -36,4 +36,15 @@ import Testing
         #expect(element.isNegative)
         #expect(element.hashValue == Field.one.hashValue)
     }
+
+    @Test
+    func `an encoding below p is written back unchanged, whichever byte is set`() {
+        for index in 0..<32 {
+            for value: UInt8 in [0x01, 0x40] {
+                var bytes = InlineArray<32, UInt8>(repeating: 0)
+                bytes[index] = value
+                #expect(octets(Field(littleEndian: bytes).bytes) == octets(bytes))
+            }
+        }
+    }
 }

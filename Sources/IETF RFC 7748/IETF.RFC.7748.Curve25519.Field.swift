@@ -20,7 +20,7 @@ extension IETF.RFC.`7748`.Curve25519 {
 
 extension IETF.RFC.`7748`.Curve25519.Field {
 
-    @inlinable static var mask: UInt64 { (1 << 51) - 1 }
+    @inlinable static var mask: UInt64 { 0x7_FFFF_FFFF_FFFF }
 
     public static let zero = Self(0, 0, 0, 0, 0)
 
@@ -31,17 +31,17 @@ extension IETF.RFC.`7748`.Curve25519.Field {
     }
 
     public init(littleEndian bytes: InlineArray<32, UInt8>) {
-        func word(_ index: Int) -> UInt64 {
-            var word: UInt64 = 0
-            for offset in stride(from: 8 * index + 7, through: 8 * index, by: -1) {
-                word = word << 8 | UInt64(bytes[offset])
-            }
-            return word
+        var w0: UInt64 = 0
+        var w1: UInt64 = 0
+        var w2: UInt64 = 0
+        var w3: UInt64 = 0
+        for index in 0..<8 {
+            let shift = UInt64(8 * index)
+            w0 |= UInt64(bytes[index]) << shift
+            w1 |= UInt64(bytes[8 + index]) << shift
+            w2 |= UInt64(bytes[16 + index]) << shift
+            w3 |= UInt64(bytes[24 + index]) << shift
         }
-        let w0 = word(0)
-        let w1 = word(1)
-        let w2 = word(2)
-        let w3 = word(3)
         self.init(
             w0 & Self.mask,
             (w0 >> 51 | w1 << 13) & Self.mask,

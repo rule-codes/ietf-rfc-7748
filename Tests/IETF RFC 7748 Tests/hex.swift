@@ -11,3 +11,13 @@ func hex(_ string: String) -> [UInt8] {
     }
     return stride(from: 0, to: digits.count, by: 2).map { value(digits[$0]) << 4 | value(digits[$0 + 1]) }
 }
+
+func key(_ string: String) -> InlineArray<32, UInt8> {
+    let octets = hex(string)
+    precondition(octets.count == 32)
+    return InlineArray { octets[$0] }
+}
+
+func octets(_ bytes: InlineArray<32, UInt8>) -> [UInt8] {
+    bytes.indices.map { bytes[$0] }
+}
