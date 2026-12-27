@@ -83,4 +83,14 @@ extension `IETF.RFC.7748.X25519 Tests`.Test.Unit {
         #expect(octets(X25519.multiply(scalar, pPlus9)) == expected)
         #expect(octets(X25519.multiply(scalar, nineWithTopBit)) == expected)
     }
+
+    @Test(arguments: Wycheproof.x25519)
+    func `Wycheproof X25519 vectors`(_ test: Wycheproof.Test) {
+        let scalar = key(test.privateKey)
+        let point = key(test.publicKey)
+        let shared = hex(test.shared)
+        #expect(octets(X25519.multiply(scalar, point)) == shared)
+        let secret = X25519.sharedSecret(privateKey: scalar, publicKey: point).map(octets)
+        #expect(secret == (shared.allSatisfy { $0 == 0 } ? nil : shared))
+    }
 }

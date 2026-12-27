@@ -30,7 +30,8 @@ let package = Package(
             name: "IETF RFC 7748 Tests",
             dependencies: [
                 .target(name: "IETF RFC 7748")
-            ]
+            ],
+            exclude: ["Fixtures"]
         ),
     ],
     swiftLanguageModes: [.v6]
