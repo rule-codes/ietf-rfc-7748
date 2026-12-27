@@ -48,7 +48,8 @@ extension IETF.RFC.`7748`.X25519 {
 
     static func ladder(_ scalar: InlineArray<32, UInt8>, _ u: IETF.RFC.`7748`.Curve25519.Field) -> IETF.RFC.`7748`.Curve25519.Field {
         typealias Field = IETF.RFC.`7748`.Curve25519.Field
-        let k = clamp(scalar)
+        var k = clamp(scalar)
+        defer { CPU.Secret.wipe(&k) }
         let x1 = u
         var x2 = Field.one
         var z2 = Field.zero
