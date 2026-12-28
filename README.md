@@ -1,5 +1,7 @@
 # ietf-rfc-7748
 
+An independent implementation of IETF RFC 7748. Not affiliated with, endorsed by or certified by the IETF.
+
 X25519 key agreement, RFC 7748
 
 Class: standard.
@@ -10,6 +12,10 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 
 - `.package(url: "https://github.com/rule-codes/ietf-rfc-7748", branch: "main")`
 - `.product(name: "IETF RFC 7748", package: "ietf-rfc-7748")`
+
+Module `Tagged` here has the same name as the one of pointfreeco/swift-tagged; to use both, write:
+
+`.product(name: "Tagged", package: "swift-tagged", moduleAliases: ["Tagged": "PointFreeTagged"])`
 
 ## Products
 
