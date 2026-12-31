@@ -14,19 +14,19 @@ extension IETF.RFC.`7748`.X25519 {
     }
 
     public static func multiply(_ scalar: InlineArray<32, UInt8>, _ u: InlineArray<32, UInt8>) -> InlineArray<32, UInt8> {
-        CPU.Secret.mark(scalar.span.bytes)
+        var scalar = scalar
+        CPU.Secret.mark(&scalar)
+        defer { CPU.Secret.wipe(&scalar) }
         return ladder(scalar, IETF.RFC.`7748`.Curve25519.Field(littleEndian: u)).bytes
     }
 
     public static func publicKey(for privateKey: InlineArray<32, UInt8>) -> InlineArray<32, UInt8> {
-        CPU.Secret.mark(privateKey.span.bytes)
-        let publicKey = multiply(privateKey, base)
-        CPU.Secret.release(publicKey.span.bytes)
+        var publicKey = multiply(privateKey, base)
+        CPU.Secret.release(&publicKey)
         return publicKey
     }
 
     public static func sharedSecret(privateKey: InlineArray<32, UInt8>, publicKey: InlineArray<32, UInt8>) -> InlineArray<32, UInt8>? {
-        CPU.Secret.mark(privateKey.span.bytes)
         let secret = multiply(privateKey, publicKey)
         var any: UInt8 = 0
         for index in 0..<32 {
